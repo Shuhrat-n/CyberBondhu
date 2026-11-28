@@ -50,19 +50,19 @@ public class ScamCheckService {
             // Layer 2: local blocklist (absolute)
             if (blocklist.isListed(url)) {
                 return high(rules, t(bn, "This link is on a known phishing list.",
-                        "এই লিংকটি পরিচিত প্রতারণার তালিকায় আছে।"));
+                        "এই লিংকটি পরিচিত প্রতারণার তালিকায় আছে।"), "BLOCKLIST");
             }
             // Layer 2b: raw public IP address (absolute)
             if (IPV4.matcher(host).matches()) {
                 return high(rules, t(bn, "This link uses a raw IP address instead of a website name, a common scammer trick.",
-                        "এই লিংকে ওয়েবসাইটের নামের বদলে সরাসরি আইপি নম্বর ব্যবহার করা হয়েছে, প্রতারকরা প্রায়ই এটি করে।"));
+                        "এই লিংকে ওয়েবসাইটের নামের বদলে সরাসরি আইপি নম্বর ব্যবহার করা হয়েছে, প্রতারকরা প্রায়ই এটি করে।"), "IP");
             }
 
             // Layer 3: Google Safe Browsing (every link)
             Verdict g = gsb.check(url);
             if (g == Verdict.UNSAFE) {
-               return high(rules, t(bn, "Google Safe Browsing has flagged this link as dangerous.",
-            "Google Safe Browsing এই লিংকটিকে বিপজ্জনক হিসেবে চিহ্নিত করেছে।"));
+                return high(rules, t(bn, "Google Safe Browsing has flagged this link as dangerous.",
+                        "Google Safe Browsing এই লিংকটিকে বিপজ্জনক হিসেবে চিহ্নিত করেছে।"), "GSB");
             }
 
             // Layer 4: VirusTotal (only when rules found something, or Google couldn't answer)
@@ -71,7 +71,7 @@ public class ScamCheckService {
 
             if (vtFound && v.malicious() >= 3) {
                 return high(rules, t(bn, v.malicious() + " VirusTotal security engines flagged this link as malicious.",
-                        "VirusTotal-এর " + v.malicious() + "টি নিরাপত্তা ইঞ্জিন এই লিংকটিকে ক্ষতিকর বলেছে।"));
+                        "VirusTotal-এর " + v.malicious() + "টি নিরাপত্তা ইঞ্জিন এই লিংকটিকে ক্ষতিকর বলেছে।"), "VIRUSTOTAL");
             }
             if (vtFound && (v.malicious() >= 1 || v.suspicious() >= 1)) {
                 level = max(level, RiskLevel.MEDIUM);
@@ -98,18 +98,46 @@ public class ScamCheckService {
                     "এই লিংকটি অনলাইনে যাচাই করা যায়নি, তাই ফলাফল শুধু আমাদের নিয়মের ওপর ভিত্তি করে।"));
         }
 
-        List<String> explanations = new ArrayList<>(notes);
-        explanations.addAll(rules.explanations());
-        return new ScamCheckResponse(level, rules.score(), List.copyOf(explanations),
-                rules.flaggedPhrases(), !unverified);
+        // Build final explanations (only educational ones)
+        List<String> finalExplanations = new ArrayList<>(rules.explanations());
+        if (finalExplanations.isEmpty()) {
+            finalExplanations.add("This link contains suspicious patterns. Please be careful.");
+        }
+
+        return new ScamCheckResponse(level, rules.score(), List.copyOf(finalExplanations),
+                rules.flaggedPhrases(), !unverified, "RULES");
     }
 
-    private ScamCheckResponse high(ScamCheckResponse rules, String reason) {
+    private ScamCheckResponse high(ScamCheckResponse rules, String reason, String source) {
+        // 1. Translate the technical reason into user-friendly language
+        String friendlyReason = reason; // Declare the variable here!
+
+        if (reason.contains("Google Safe Browsing")) {
+            friendlyReason = "Security experts have identified this link as dangerous.";
+        } else if (reason.contains("VirusTotal")) {
+            friendlyReason = "Multiple security systems have flagged this link as unsafe.";
+        } else if (reason.contains("phishing list")) {
+            friendlyReason = "This link has been reported by security organizations as a known scam.";
+        } else if (reason.contains("raw IP address")) {
+            friendlyReason = "This link uses a numeric address instead of a website name, which is a common scammer trick.";
+        }
+
+        // 2. Build the final explanation list
         List<String> ex = new ArrayList<>();
-        ex.add(reason);
-        if (rules.riskLevel() != RiskLevel.LOW) ex.addAll(rules.explanations());
-        return new ScamCheckResponse(RiskLevel.HIGH, Math.max(100, rules.score()),
-                List.copyOf(ex), rules.flaggedPhrases(), true);
+        ex.add(friendlyReason);
+        if (rules.riskLevel() != RiskLevel.LOW) {
+            ex.addAll(rules.explanations());
+        }
+
+        // 3. Return the response
+        return new ScamCheckResponse(
+                RiskLevel.HIGH,
+                Math.max(100, rules.score()),
+                List.copyOf(ex),
+                rules.flaggedPhrases(),
+                true,
+                source
+        );
     }
 
     private static String t(boolean bn, String en, String bnText) { return bn ? bnText : en; }
