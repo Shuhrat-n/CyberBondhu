@@ -146,9 +146,7 @@ async function loadVaultEntries() {
     vaultList.textContent = "Loading your saved passwords...";
 
     try {
-        const data = await apiRequest(
-            `${API_BASE_URL}/user/${CURRENT_USER_ID}`
-        );
+        const data = await apiRequest(API_BASE_URL);
 
         if (!Array.isArray(data)) {
             throw new Error("Unexpected response from the server.");
@@ -398,7 +396,6 @@ vaultForm.addEventListener("submit", async function(event) {
         }
 
         const newEntry = {
-            userId: CURRENT_USER_ID,
             siteName: siteName,
             siteUrl: siteUrl,
             accountUsername: accountUsername,

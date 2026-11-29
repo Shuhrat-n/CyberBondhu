@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 public record VaultEntryResponse(
         Integer entryId,
-        Integer userId,
+        long userId,
         String siteName,
         String siteUrl,
         String accountUsername,

@@ -7,8 +7,7 @@ import java.util.Optional;
 
 public interface VaultEntryRepository extends JpaRepository<VaultEntry, Integer> {
 
-    List<VaultEntry> findByUserId(Integer userId);
+    List<VaultEntry> findByUserId(Long userId);
 
-    // Lets the controller fetch an entry only if it belongs to the given user.
-    Optional<VaultEntry> findByEntryIdAndUserId(Integer entryId, Integer userId);
+    Optional<VaultEntry> findByEntryIdAndUserId(Integer entryId, Long userId);
 }

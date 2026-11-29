@@ -2,7 +2,8 @@ package com.cyberbondhu.demo.game;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
+import com.cyberbondhu.demo.security.CurrentUser;
+import org.springframework.security.core.Authentication;
 import java.util.List;
 
 @RestController
@@ -10,9 +11,11 @@ import java.util.List;
 public class GameController {
 
     private final GameService gameService;
+    private final CurrentUser currentUser;
 
-    public GameController(GameService gameService) {
+     public GameController(GameService gameService, CurrentUser currentUser) {
         this.gameService = gameService;
+        this.currentUser = currentUser;
     }
 
     // 1. Get shuffled scenarios and choices.
@@ -31,9 +34,7 @@ public class GameController {
             @RequestParam(defaultValue = "en") String lang,
             Authentication authentication) {
 
-        // DEMO ONLY: Replace with the authenticated user's database ID
-        // when the JWT principal/user mapping is completed.
-        Long userId = 1L;
+        Long userId = currentUser.id(authentication);
 
         return gameService.submit(userId, submission, lang);
     }
@@ -43,9 +44,7 @@ public class GameController {
     @GetMapping("/progress")
     public ProgressSummary progress(Authentication authentication) {
 
-        // DEMO ONLY: Replace with the authenticated user's database ID
-        // when the JWT principal/user mapping is completed.
-        Long userId = 1L;
+       Long userId = currentUser.id(authentication); 
 
         return gameService.getProgress(userId);
     }

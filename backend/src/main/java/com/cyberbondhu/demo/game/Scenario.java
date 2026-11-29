@@ -16,7 +16,7 @@ public class Scenario {
     @Column(name = "title_bn") private String titleBn;
     @Column(name = "message_en", length = 2000) private String messageEn;
     @Column(name = "message_bn", length = 2000) private String messageBn;
-    @Column(name = "scenario_type") private String category;
+    @Column(name = "scenario_type") private String scenarioType;
 
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @OrderBy("id ASC")
@@ -28,6 +28,6 @@ public class Scenario {
     public String getTitleBn() { return titleBn; }
     public String getMessageEn() { return messageEn; }
     public String getMessageBn() { return messageBn; }
-    public String getCategory() { return category; }
+    public String getScenarioType() { return scenarioType; }
     public List<ScenarioChoice> getChoices() { return choices; }
 }
