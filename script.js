@@ -274,10 +274,9 @@ function getEncryptionParts(item) {
 
 async function toggleView(entryId, button) {
     const passSpan = document.getElementById(`pass-${entryId}`);
-
     if (!passSpan || !button) return;
 
-    // Hide the password if it is already visible
+    // Hide if already visible
     if (!passSpan.classList.contains("password-hidden")) {
         passSpan.textContent = "••••••••";
         passSpan.classList.add("password-hidden");
@@ -285,31 +284,20 @@ async function toggleView(entryId, button) {
         return;
     }
 
-    const item = currentVaultData.find(
-        entry => entry.entryId === entryId
-    );
-
+    const item = currentVaultData.find(entry => entry.entryId === entryId);
     if (!item) return;
 
-    const masterPassword = prompt(
-        "Enter your Master Password to unlock this password:"
-    );
-
-    if (masterPassword === null || masterPassword === "") {
-        return;
-    }
-
     try {
+        // 1. Unlock with fingerprint
+        const vaultKey = await unlockWithFingerprint(jwtToken);
+
+        // 2. Decrypt the password using the vaultKey
         const encryptedParts = getEncryptionParts(item);
-
-        const decryptedData = await decryptData(
-            encryptedParts,
-            masterPassword
-        );
-
-        if (typeof decryptedData.password !== "string") {
-            throw new Error("Password information is not in the expected format.");
-        }
+        const iv = b64u.dec(encryptedParts.iv);
+        const ct = b64u.dec(encryptedParts.ciphertext);
+        
+        const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, vaultKey, ct);
+        const decryptedData = JSON.parse(new TextDecoder().decode(decrypted));
 
         passSpan.textContent = decryptedData.password;
         passSpan.classList.remove("password-hidden");
@@ -317,10 +305,7 @@ async function toggleView(entryId, button) {
 
     } catch (error) {
         console.error("Decryption error:", error);
-
-        alert(
-            "Unable to unlock this password. Check your Master Password."
-        );
+        alert("Could not unlock the vault. Please ensure your fingerprint is set up.");
     }
 }
 
@@ -356,36 +341,25 @@ vaultForm.addEventListener("submit", async function(event) {
 
     try {
         if (rawPassword !== "") {
-            // A new password is being saved or an existing password changed.
-            const masterPassword = prompt(
-                "Create or enter your Master Password to encrypt this password:"
+           // 1. Unlock with fingerprint to get the vaultKey
+            const vaultKey = await unlockWithFingerprint(jwtToken);
+
+            // 2. Encrypt the password using the vaultKey
+            const ivBytes = crypto.getRandomValues(new Uint8Array(12));
+            const ct = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: ivBytes },
+                vaultKey,
+                new TextEncoder().encode(JSON.stringify({ password: rawPassword }))
             );
 
-            if (masterPassword === null || masterPassword === "") {
-                return;
-            }
-
-            const encryptedData = await encryptData(
-                { password: rawPassword },
-                masterPassword
-            );
-
-            encryptedPassword = encryptedData.ciphertext;
-            salt = encryptedData.salt;
-            iv = encryptedData.iv;
+            encryptedPassword = b64u.enc(ct);
+            iv = b64u.enc(ivBytes);
+            salt = null; // No salt needed anymore, the key comes from the fingerprint
 
         } else if (isEditing) {
-            // Blank password during editing means keep the old password.
-            const oldEntry = currentVaultData.find(
-                item => item.entryId === Number(entryId)
-            );
-
-            if (!oldEntry) {
-                throw new Error("The existing vault entry could not be found.");
-            }
-
+            const oldEntry = currentVaultData.find(item => item.entryId === Number(entryId));
+            if (!oldEntry) throw new Error("The existing vault entry could not be found.");
             const oldEncryption = getEncryptionParts(oldEntry);
-
             encryptedPassword = oldEncryption.ciphertext;
             salt = oldEncryption.salt;
             iv = oldEncryption.iv;
@@ -864,7 +838,129 @@ async function checkMessage() {
         result.textContent = "Error connecting to the secure server. Please ensure you are logged in.";
     }
 }
+/////////////////////////////////////// 
+const API = "http://localhost:8080/api";
+const PRF_SALT = new TextEncoder().encode("cyberbondhu-vault-v1");
 
+const b64u = {
+  enc: (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  dec: (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)),
+};
+
+// --- vault key + wrapping ---
+const newVaultKey = () => crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+
+async function kek(secret) {
+  const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("vault-key-wrap") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function wrapVaultKey(vaultKey, secret) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const raw = await crypto.subtle.exportKey("raw", vaultKey);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await kek(secret), raw);
+  return b64u.enc(iv) + "." + b64u.enc(ct);
+}
+async function unwrapVaultKey(wrapped, secret) {
+  const [iv, ct] = wrapped.split(".").map(b64u.dec);
+  const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await kek(secret), ct);
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["encrypt", "decrypt"]);
+}
+
+// --- ask the fingerprint sensor for the PRF secret ---
+async function prfSecret(credentialIds) {
+  const assertion = await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials: credentialIds.map(id => ({ type: "public-key", id })),
+    userVerification: "required",
+    extensions: { prf: { eval: { first: PRF_SALT } } },
+  }});
+  const secret = assertion.getClientExtensionResults().prf?.results?.first;
+  if (!secret) throw new Error("PRF_UNSUPPORTED");
+  return { secret, credentialId: b64u.enc(assertion.rawId) };
+}
+
+// --- enroll (after normal login) ---
+async function enrollFingerprint(token, vaultKey) {
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const { publicKey } = await (await fetch(`${API}/webauthn/register/options`, { method: "POST", headers })).json();
+  publicKey.challenge = b64u.dec(publicKey.challenge);
+  publicKey.user.id = b64u.dec(publicKey.user.id);
+  (publicKey.excludeCredentials || []).forEach(c => c.id = b64u.dec(c.id));
+  publicKey.extensions = { ...(publicKey.extensions || {}), prf: {} };
+
+  const cred = await navigator.credentials.create({ publicKey });
+  if (!cred.getClientExtensionResults().prf?.enabled) throw new Error("PRF_UNSUPPORTED");
+
+  const { secret } = await prfSecret([cred.rawId]);            // second touch to get the secret
+  const wrappedVaultKey = await wrapVaultKey(vaultKey, secret);
+
+  const res = await fetch(`${API}/webauthn/register/verify`, {
+    method: "POST", headers,
+    body: JSON.stringify({
+      wrappedVaultKey,
+      credential: {
+        id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type,
+        response: { clientDataJSON: b64u.enc(cred.response.clientDataJSON),
+                    attestationObject: b64u.enc(cred.response.attestationObject) },
+        clientExtensionResults: {},
+      },
+    }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Setup failed");
+}
+
+// --- unlock the vault with a fingerprint ---
+async function unlockWithFingerprint(token) {
+  const list = await (await fetch(`${API}/webauthn/credentials`,
+        { headers: { Authorization: `Bearer ${token}` } })).json();
+  const { secret, credentialId } = await prfSecret(list.map(c => b64u.dec(c.credentialId)));
+  const match = list.find(c => c.credentialId === credentialId);
+  return unwrapVaultKey(match.wrappedVaultKey, secret);        // CryptoKey for encrypting/decrypting entries
+}
+
+// --- optional: log in with a fingerprint instead of a password ---
+async function loginWithFingerprint(email) {
+  const { requestId, options } = await (await fetch(`${API}/webauthn/login/options`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).json();
+  const pk = options.publicKey;
+  pk.challenge = b64u.dec(pk.challenge);
+  (pk.allowCredentials || []).forEach(c => c.id = b64u.dec(c.id));
+  const a = await navigator.credentials.get({ publicKey: pk });
+
+  const res = await fetch(`${API}/webauthn/login/verify`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ requestId, credential: {
+      id: a.id, rawId: b64u.enc(a.rawId), type: a.type,
+      response: { clientDataJSON: b64u.enc(a.response.clientDataJSON),
+                  authenticatorData: b64u.enc(a.response.authenticatorData),
+                  signature: b64u.enc(a.response.signature),
+                  userHandle: a.response.userHandle ? b64u.enc(a.response.userHandle) : null },
+      clientExtensionResults: {} } }),
+  });
+  return (await res.json()).token;
+}
+
+async function setupFingerprint() {
+    try {
+        // 1. Generate a new vault key
+        const vaultKey = await newVaultKey();
+
+        // 2. Enroll the fingerprint
+        await enrollFingerprint(jwtToken, vaultKey);
+
+        alert("Fingerprint set up successfully! You can now unlock your vault with your fingerprint.");
+    } catch (error) {
+        console.error("Fingerprint setup error:", error);
+        if (error.message === "PRF_UNSUPPORTED") {
+            alert("Your device does not support the PRF extension. Please use a different device (like your phone).");
+        } else {
+            alert("Fingerprint setup failed: " + error.message);
+        }
+    }
+}
 
 // ============================================
 // INITIALIZE PROJECT

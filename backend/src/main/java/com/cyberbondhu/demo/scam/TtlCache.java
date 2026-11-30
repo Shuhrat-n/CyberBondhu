@@ -23,4 +23,5 @@ public class TtlCache<V> {
         if (map.size() >= maxSize) map.clear();
         map.put(key, new Entry<>(value, System.currentTimeMillis() + ttl.toMillis()));
     }
+    public void remove(String key) { map.remove(key); }
 }
