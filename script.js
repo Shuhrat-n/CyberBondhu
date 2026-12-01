@@ -14,6 +14,13 @@ function showPage(pageId) {
     if (selectedPage) {
         selectedPage.classList.remove("hidden");
     }
+     // Show nav only if not on login/register
+    const nav = document.querySelector(".navigation");
+    if (pageId === "login" || pageId === "register") {
+        nav.style.display = "none";
+    } else {
+        nav.style.display = "flex";
+    }
 
     window.scrollTo({
         top: 0,
@@ -36,9 +43,14 @@ function showPage(pageId) {
 // when the login flow is connected to the UI.
 
 const CURRENT_USER_ID = 1;
-const API_BASE_URL = "http://localhost:8080/api/vault";
-const AUTH_URL = "http://localhost:8080/api/auth";
-const GAME_API_URL = "http://localhost:8080/api/game";
+const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+    ? "http://localhost:8080"
+    : " https://spotlight-finalist-refill.ngrok-free.dev";
+
+const API_BASE_URL = `${BASE_URL}/api/vault`;
+const AUTH_URL = `${BASE_URL}/api/auth`;
+const GAME_API_URL = `${BASE_URL}/api/game`;
+const WEBAUTHN_URL = `${BASE_URL}/api/webauthn`;
 
 let jwtToken = null;
 let currentVaultData = [];
@@ -79,10 +91,89 @@ async function apiRequest(url, options = {}) {
     return response.json();
 }
 
+// ---------- AUTHENTICATION ----------
+
+// On page load, check if a token exists
+function checkAuth() {
+    const token = localStorage.getItem("jwtToken");
+    const nav = document.querySelector(".navigation");
+    if (token) {
+        jwtToken = token;
+        nav.style.display = "flex";
+        loadVaultEntries();
+        loadGameProgress();
+    } else {
+        nav.style.display = "none";
+        showPage("login"); // Force login if no token
+    }
+}
+
+// Login form submit
+document.getElementById("loginForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+        const response = await fetch(`${AUTH_URL}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+
+        if (!response.ok) throw new Error("Invalid email or password");
+
+        const data = await response.json();
+        jwtToken = data.token;
+        localStorage.setItem("jwtToken", jwtToken); // Save token for future visits
+
+        alert("Login successful!");
+        showPage("home");
+        await loadVaultEntries();
+        await loadGameProgress();
+
+    } catch (error) {
+        alert("Login failed: " + error.message);
+    }
+});
+
+// Register form submit
+document.getElementById("registerForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const fullName = document.getElementById("regFullName").value.trim();
+    const email = document.getElementById("regEmail").value.trim();
+    const password = document.getElementById("regPassword").value;
+
+    try {
+        const response = await fetch(`${AUTH_URL}/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fullName, email, password })
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText);
+        }
+
+        alert("Registration successful! Please log in.");
+        showPage("login");
+
+    } catch (error) {
+        alert("Registration failed: " + error.message);
+    }
+});
+
+// Logout function (optional, but good for demo)
+function logout() {
+    jwtToken = null;
+    localStorage.removeItem("jwtToken");
+    showPage("login");
+}
 
 // ---------- LOGIN ----------
 
-async function autoLogin() {
+/*async function autoLogin() {
     const vaultList = document.getElementById("vaultList");
 
     try {
@@ -131,7 +222,7 @@ async function autoLogin() {
                 "Unable to connect. Please make sure the backend is running.";
         }
     }
-}
+}*/
 
 
 // ============================================
@@ -802,7 +893,7 @@ async function checkMessage() {
 
     try {
         // Call backend using the existing API helper
-        const response = await apiRequest("http://localhost:8080/api/scam/check", {
+        const response = await apiRequest(`${BASE_URL}/api/scam/check`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -839,7 +930,8 @@ async function checkMessage() {
     }
 }
 /////////////////////////////////////// 
-const API = "http://localhost:8080/api";
+//const API = "http://localhost:8080/api";
+const API = `${BASE_URL}/api`;
 const PRF_SALT = new TextEncoder().encode("cyberbondhu-vault-v1");
 
 const b64u = {
@@ -885,7 +977,7 @@ async function prfSecret(credentialIds) {
 // --- enroll (after normal login) ---
 async function enrollFingerprint(token, vaultKey) {
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const { publicKey } = await (await fetch(`${API}/webauthn/register/options`, { method: "POST", headers })).json();
+  const { publicKey } = await (await fetch(`${BASE_URL}/webauthn/register/options`, { method: "POST", headers })).json();
   publicKey.challenge = b64u.dec(publicKey.challenge);
   publicKey.user.id = b64u.dec(publicKey.user.id);
   (publicKey.excludeCredentials || []).forEach(c => c.id = b64u.dec(c.id));
@@ -897,7 +989,7 @@ async function enrollFingerprint(token, vaultKey) {
   const { secret } = await prfSecret([cred.rawId]);            // second touch to get the secret
   const wrappedVaultKey = await wrapVaultKey(vaultKey, secret);
 
-  const res = await fetch(`${API}/webauthn/register/verify`, {
+  const res = await fetch(`${BASE_URL}/webauthn/register/verify`, {
     method: "POST", headers,
     body: JSON.stringify({
       wrappedVaultKey,
@@ -909,12 +1001,16 @@ async function enrollFingerprint(token, vaultKey) {
       },
     }),
   });
-  if (!res.ok) throw new Error((await res.json()).error || "Setup failed");
+  if (!res.ok) {
+  let msg = "Setup failed (" + res.status + ")";
+  try { msg = (await res.json()).error || (await res.json()).message || msg; } catch (_) {}
+  throw new Error(msg);
+}
 }
 
 // --- unlock the vault with a fingerprint ---
 async function unlockWithFingerprint(token) {
-  const list = await (await fetch(`${API}/webauthn/credentials`,
+  const list = await (await fetch(`${BASE_URL}/webauthn/credentials`,
         { headers: { Authorization: `Bearer ${token}` } })).json();
   const { secret, credentialId } = await prfSecret(list.map(c => b64u.dec(c.credentialId)));
   const match = list.find(c => c.credentialId === credentialId);
@@ -923,14 +1019,14 @@ async function unlockWithFingerprint(token) {
 
 // --- optional: log in with a fingerprint instead of a password ---
 async function loginWithFingerprint(email) {
-  const { requestId, options } = await (await fetch(`${API}/webauthn/login/options`, {
+  const { requestId, options } = await (await fetch(`${BASE_URL}/webauthn/login/options`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).json();
   const pk = options.publicKey;
   pk.challenge = b64u.dec(pk.challenge);
   (pk.allowCredentials || []).forEach(c => c.id = b64u.dec(c.id));
   const a = await navigator.credentials.get({ publicKey: pk });
 
-  const res = await fetch(`${API}/webauthn/login/verify`, {
+  const res = await fetch(`${BASE_URL}/webauthn/login/verify`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ requestId, credential: {
       id: a.id, rawId: b64u.enc(a.rawId), type: a.type,
@@ -973,5 +1069,6 @@ window.addEventListener("DOMContentLoaded", () => {
         nextButton.addEventListener("click", nextGameScenario);
     }
 
-    autoLogin();
+    //autoLogin();
+    checkAuth();
 });

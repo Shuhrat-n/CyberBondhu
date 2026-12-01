@@ -37,6 +37,9 @@
         <button type="button" onclick="showPage('vault')">
             Password Vault
         </button>
+        <button type="button" id="authBtn" onclick="logout()" class="secondary-button" style="margin-left: 10px;">
+            Logout
+        </button>
 
     </nav>
 
@@ -406,6 +409,47 @@
 
             </button>
 
+        </section>
+
+<!-- LOGIN PAGE -->
+        <section id="login" class="page hidden">
+            <h1>🔐 Login to CyberBondhu</h1>
+            <div class="card" style="max-width: 500px; margin: 0 auto;">
+                <form id="loginForm">
+                    <label for="loginEmail">Email:</label>
+                    <input type="email" id="loginEmail" class="form-input" required>
+
+                    <label for="loginPassword">Password:</label>
+                    <input type="password" id="loginPassword" class="form-input" required>
+
+                    <button type="submit" class="primary-button" style="width: 100%;">Login</button>
+                </form>
+                <p style="margin-top: 15px; text-align: center;">
+                    Don't have an account? <a href="#" onclick="showPage('register')">Register here</a>
+                </p>
+            </div>
+        </section>
+
+<!-- REGISTER PAGE -->
+        <section id="register" class="page hidden">
+            <h1>📝 Register for CyberBondhu</h1>
+            <div class="card" style="max-width: 500px; margin: 0 auto;">
+                <form id="registerForm">
+                    <label for="regFullName">Full Name:</label>
+                    <input type="text" id="regFullName" class="form-input" required>
+
+                    <label for="regEmail">Email:</label>
+                    <input type="email" id="regEmail" class="form-input" required>
+
+                    <label for="regPassword">Password:</label>
+                    <input type="password" id="regPassword" class="form-input" required>
+
+                    <button type="submit" class="primary-button" style="width: 100%;">Register</button>
+                </form>
+                <p style="margin-top: 15px; text-align: center;">
+                  Already have an account? <a href="#" onclick="showPage('login')">Login here</a>
+                </p>
+            </div>
         </section>
 
     </main>
