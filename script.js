@@ -19,7 +19,7 @@ function showPage(pageId) {
     }
      // Show nav only if not on login/register
     const nav = document.querySelector(".navigation");
-    if (pageId === "login" || pageId === "register") {
+    if (pageId === "login" || pageId === "register" || !jwtToken) {
         nav.style.display = "none";
     } else {
         nav.style.display = "flex";
@@ -54,20 +54,14 @@ function showPage(pageId) {
 // CONFIGURATION
 // ============================================
 
-const CURRENT_USER_ID = 1;
 const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
     ? "http://localhost:8080"
-    : " https://spotlight-finalist-refill.ngrok-free.dev";
+    : "https://spotlight-finalist-refill.ngrok-free.dev";
 
 const API_BASE_URL = `${BASE_URL}/api/vault`;
 const AUTH_URL = `${BASE_URL}/api/auth`;
 const GAME_API_URL = `${BASE_URL}/api/game`;
 const WEBAUTHN_URL = `${BASE_URL}/api/webauthn`;
-
-// Demo account from the existing project.
-// Replace with a real login screen when you are ready.
-const DEMO_EMAIL = "nakiba.demo@example.com";
-const DEMO_PASSWORD = "Nakiba@Demo1";
 
 let jwtToken = null;
 let currentVaultData = [];
@@ -116,12 +110,17 @@ function checkAuth() {
     const nav = document.querySelector(".navigation");
     if (token) {
         jwtToken = token;
-        nav.style.display = "flex";
+        if (nav) nav.style.display = "flex";
+        showPage("home");
+        updateStats();
         loadVaultEntries();
         loadGameProgress();
+        refreshBioStatus();
     } else {
-        nav.style.display = "none";
-        showPage("login"); // Force login if no token
+        jwtToken = null;
+        if (nav) nav.style.display = "none";
+        showPage("login");
+        refreshBioStatus();
     }
 }
 
@@ -142,12 +141,17 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
 
         const data = await response.json();
         jwtToken = data.token;
-        localStorage.setItem("jwtToken", jwtToken); // Save token for future visits
+        localStorage.setItem("jwtToken", jwtToken);
+        $("bioEmail").value = email;
+        $("loginBioEmail").value = email;
 
-        alert("Login successful!");
         showPage("home");
+        updateStats();
         await loadVaultEntries();
         await loadGameProgress();
+        await refreshBioStatus();
+
+        alert("Login successful!");
 
     } catch (error) {
         alert("Login failed: " + error.message);
@@ -173,6 +177,8 @@ document.getElementById("registerForm").addEventListener("submit", async functio
             throw new Error(errorText);
         }
 
+        $("loginEmail").value = email;
+        $("loginBioEmail").value = email;
         alert("Registration successful! Please log in.");
         showPage("login");
 
@@ -184,59 +190,14 @@ document.getElementById("registerForm").addEventListener("submit", async functio
 // Logout function (optional, but good for demo)
 function logout() {
     jwtToken = null;
+    currentVaultData = [];
     localStorage.removeItem("jwtToken");
     showPage("login");
+    $("loginEmail").value = "";
+    $("loginPassword").value = "";
 }
 
 // ---------- LOGIN ----------
-
-<<<<<<< HEAD
-/*async function autoLogin() {
-    const vaultList = document.getElementById("vaultList");
-=======
-async function autoLogin() {
-    const vaultList = $("vaultList");
->>>>>>> Redesign game UI with characters and fingerprint sign-in
-
-    try {
-        if (vaultList) {
-            vaultList.textContent = "Connecting to your Password Vault...";
-        }
-
-        const response = await fetch(`${AUTH_URL}/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
-        });
-
-        if (!response.ok) {
-            throw new Error("Login failed. Please check the backend.");
-        }
-
-        const data = await response.json();
-
-        if (!data.token) {
-            throw new Error("The server did not return an authentication token.");
-        }
-
-        jwtToken = data.token;
-
-        await loadVaultEntries();
-        await loadGameProgress();
-        await refreshBioStatus();
-
-    } catch (error) {
-        console.error("Login error:", error);
-
-        if (vaultList) {
-            vaultList.textContent =
-                "Unable to connect. Please make sure the backend is running.";
-        }
-
-        showGameNotice("Unable to connect. Please make sure the backend is running.");
-    }
-}*/
-
 
 // ============================================
 // PASSWORD VAULT - READ
@@ -392,7 +353,7 @@ async function toggleView(entryId, button) {
 
     try {
         // 1. Unlock with fingerprint
-        const vaultKey = await unlockWithFingerprint(jwtToken);
+        const vaultKey = await getVaultKeyWithFallback(jwtToken);
 
         // 2. Decrypt the password using the vault key
         const encryptedParts = getEncryptionParts(item);
@@ -442,7 +403,7 @@ vaultForm.addEventListener("submit", async function (event) {
     try {
         if (rawPassword !== "") {
             // 1. Unlock with fingerprint to get the vault key
-            const vaultKey = await unlockWithFingerprint(jwtToken);
+            const vaultKey = await getVaultKeyWithFallback(jwtToken);
 
             // 2. Encrypt the password using the vault key
             const ivBytes = crypto.getRandomValues(new Uint8Array(12));
@@ -541,7 +502,7 @@ async function deleteVaultItem(entryId) {
 
     try {
         await apiRequest(
-            `${API_BASE_URL}/${entryId}?userId=${CURRENT_USER_ID}`,
+            `${API_BASE_URL}/${entryId}`,
             { method: "DELETE" }
         );
 
@@ -1078,12 +1039,8 @@ async function checkMessage() {
     result.textContent = "Analyzing message securely...";
 
     try {
-<<<<<<< HEAD
         // Call backend using the existing API helper
         const response = await apiRequest(`${BASE_URL}/api/scam/check`, {
-=======
-        const response = await apiRequest("http://localhost:8080/api/scam/check", {
->>>>>>> Redesign game UI with characters and fingerprint sign-in
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: message, lang: "en" })
@@ -1103,7 +1060,7 @@ async function checkMessage() {
         }
 
         const explanationList = document.createElement("ul");
-        response.explanations.forEach(exp => {
+        (Array.isArray(response.explanations) ? response.explanations : []).forEach(exp => {
             const li = document.createElement("li");
             li.textContent = exp;
             explanationList.appendChild(li);
@@ -1117,19 +1074,9 @@ async function checkMessage() {
         result.textContent = "Error connecting to the secure server. Please ensure you are logged in.";
     }
 }
-<<<<<<< HEAD
 /////////////////////////////////////// 
 //const API = "http://localhost:8080/api";
 const API = `${BASE_URL}/api`;
-=======
-
-
-// ============================================
-// FINGERPRINT (WebAuthn + PRF) - VAULT KEY AND SIGN-IN
-// ============================================
-
-const API = "http://localhost:8080/api";
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 const PRF_SALT = new TextEncoder().encode("cyberbondhu-vault-v1");
 
 const b64u = {
@@ -1198,40 +1145,75 @@ async function fetchCredentials(token) {
     return res.json();
 }
 
-// --- enroll (after normal login) ---
-async function enrollFingerprint(token, vaultKey) {
-<<<<<<< HEAD
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const { publicKey } = await (await fetch(`${BASE_URL}/webauthn/register/options`, { method: "POST", headers })).json();
-  publicKey.challenge = b64u.dec(publicKey.challenge);
-  publicKey.user.id = b64u.dec(publicKey.user.id);
-  (publicKey.excludeCredentials || []).forEach(c => c.id = b64u.dec(c.id));
-  publicKey.extensions = { ...(publicKey.extensions || {}), prf: {} };
-
-  const cred = await navigator.credentials.create({ publicKey });
-  if (!cred.getClientExtensionResults().prf?.enabled) throw new Error("PRF_UNSUPPORTED");
-
-  const { secret } = await prfSecret([cred.rawId]);            // second touch to get the secret
-  const wrappedVaultKey = await wrapVaultKey(vaultKey, secret);
-
-  const res = await fetch(`${BASE_URL}/webauthn/register/verify`, {
-    method: "POST", headers,
-    body: JSON.stringify({
-      wrappedVaultKey,
-      credential: {
-        id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type,
-        response: { clientDataJSON: b64u.enc(cred.response.clientDataJSON),
-                    attestationObject: b64u.enc(cred.response.attestationObject) },
-        clientExtensionResults: {},
-      },
-    }),
-  });
-  if (!res.ok) {
-  let msg = "Setup failed (" + res.status + ")";
-  try { msg = (await res.json()).error || (await res.json()).message || msg; } catch (_) {}
-  throw new Error(msg);
+// Password fallback: the master password wraps the same random vault key.
+// The password itself is never sent to or stored by the backend.
+async function derivePasswordWrapKey(password, salt) {
+    const material = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+        material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
 }
-=======
+
+async function wrapVaultKeyWithPassword(vaultKey, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const rawKey = await crypto.subtle.exportKey("raw", vaultKey);
+    const wrappingKey = await derivePasswordWrapKey(password, salt);
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, wrappingKey, rawKey);
+    return [b64u.enc(salt), b64u.enc(iv), b64u.enc(ciphertext)].join(".");
+}
+
+async function unwrapVaultKeyWithPassword(wrapped, password) {
+    const parts = String(wrapped || "").split(".");
+    if (parts.length !== 3) throw new Error("PASSWORD_FALLBACK_NOT_SET");
+    const [saltText, ivText, ciphertextText] = parts;
+    const salt = b64u.dec(saltText);
+    const iv = b64u.dec(ivText);
+    const ciphertext = b64u.dec(ciphertextText);
+    if (salt.length !== 16 || iv.length !== 12) throw new Error("Invalid password fallback data");
+    const wrappingKey = await derivePasswordWrapKey(password, salt);
+    const rawKey = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, wrappingKey, ciphertext);
+    return crypto.subtle.importKey("raw", rawKey, "AES-GCM", true, ["encrypt", "decrypt"]);
+}
+
+async function savePasswordFallback(token, wrappedVaultKeyPassword) {
+    const response = await fetch(`${API}/webauthn/password-wrap`, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ wrappedVaultKeyPassword })
+    });
+    if (!response.ok) throw new Error(await readError(response, "Could not save password fallback."));
+}
+
+async function getVaultKeyWithFallback(token) {
+    try {
+        return await unlockWithFingerprint(token);
+    } catch (biometricError) {
+        const list = await fetchCredentials(token);
+        const savedWrap = list.find(item => item.wrappedVaultKeyPassword)?.wrappedVaultKeyPassword;
+        if (!savedWrap) {
+            throw new Error("Fingerprint unlock failed and a vault master-password fallback has not been set up. Use Set Up Fingerprint to configure it.");
+        }
+
+        const password = prompt("Fingerprint unlock did not work. Enter your CyberBondhu vault master password:");
+        if (!password) throw biometricError;
+
+        try {
+            return await unwrapVaultKeyWithPassword(savedWrap, password);
+        } catch (_) {
+            throw new Error("The vault master password is incorrect.");
+        }
+    }
+}
+
+// --- enroll (after normal login) ---
+async function enrollFingerprint(token, vaultKey, wrappedVaultKeyPassword) {
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
     const optionsRes = await fetch(`${API}/webauthn/register/options`, { method: "POST", headers });
@@ -1253,6 +1235,7 @@ async function enrollFingerprint(token, vaultKey) {
         method: "POST", headers,
         body: JSON.stringify({
             wrappedVaultKey,
+            wrappedVaultKeyPassword,
             credential: {
                 id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type,
                 response: {
@@ -1265,18 +1248,10 @@ async function enrollFingerprint(token, vaultKey) {
     });
 
     if (!res.ok) throw new Error(await readError(res, "Setup failed"));
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 // --- unlock the vault with a fingerprint ---
 async function unlockWithFingerprint(token) {
-<<<<<<< HEAD
-  const list = await (await fetch(`${BASE_URL}/webauthn/credentials`,
-        { headers: { Authorization: `Bearer ${token}` } })).json();
-  const { secret, credentialId } = await prfSecret(list.map(c => b64u.dec(c.credentialId)));
-  const match = list.find(c => c.credentialId === credentialId);
-  return unwrapVaultKey(match.wrappedVaultKey, secret);        // CryptoKey for encrypting/decrypting entries
-=======
     const list = await fetchCredentials(token);
     if (list.length === 0) throw new Error("NO_FINGERPRINT");
 
@@ -1285,31 +1260,10 @@ async function unlockWithFingerprint(token) {
     if (!match) throw new Error("NO_FINGERPRINT");
 
     return unwrapVaultKey(match.wrappedVaultKey, secret);   // CryptoKey for entries
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 // --- log in with a fingerprint instead of a password ---
 async function loginWithFingerprint(email) {
-<<<<<<< HEAD
-  const { requestId, options } = await (await fetch(`${BASE_URL}/webauthn/login/options`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).json();
-  const pk = options.publicKey;
-  pk.challenge = b64u.dec(pk.challenge);
-  (pk.allowCredentials || []).forEach(c => c.id = b64u.dec(c.id));
-  const a = await navigator.credentials.get({ publicKey: pk });
-
-  const res = await fetch(`${BASE_URL}/webauthn/login/verify`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, credential: {
-      id: a.id, rawId: b64u.enc(a.rawId), type: a.type,
-      response: { clientDataJSON: b64u.enc(a.response.clientDataJSON),
-                  authenticatorData: b64u.enc(a.response.authenticatorData),
-                  signature: b64u.enc(a.response.signature),
-                  userHandle: a.response.userHandle ? b64u.enc(a.response.userHandle) : null },
-      clientExtensionResults: {} } }),
-  });
-  return (await res.json()).token;
-=======
     const optionsRes = await fetch(`${API}/webauthn/login/options`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1358,7 +1312,13 @@ function friendlyBioError(error) {
     const message = error && error.message;
 
     if (message === "NO_FINGERPRINT") {
-        return "Fingerprint unlock is not set up yet. Press \"Set Up Fingerprint\" first.";
+        return "Biometric unlock is not set up yet. Press \"Set Up Fingerprint\" first.";
+    }
+    if (message === "PASSWORD_FALLBACK_NOT_SET") {
+        return "Vault master-password fallback is not set up yet.";
+    }
+    if (message && message.includes("vault master-password fallback has not been set up")) {
+        return message;
     }
     if (message === "PRF_UNSUPPORTED") {
         return "This browser or device does not support the secure fingerprint-key feature (PRF). " +
@@ -1413,9 +1373,12 @@ async function refreshBioStatus() {
         const list = await fetchCredentials(jwtToken);
 
         if (list.length > 0) {
+            const hasFallback = list.some(item => Boolean(item.wrappedVaultKeyPassword));
             setBioStatus(
-                `Fingerprint unlock is ON (${list.length} ${list.length === 1 ? "device" : "devices"}).`,
-                "ok"
+                hasFallback
+                    ? `Biometric unlock is enabled. Vault master-password fallback is also configured.`
+                    : `Biometric unlock is enabled. Add a vault master-password fallback for recovery.`,
+                hasFallback ? "ok" : "warn"
             );
         } else {
             setBioStatus("Fingerprint unlock is not set up yet.", "warn");
@@ -1425,37 +1388,99 @@ async function refreshBioStatus() {
         console.error("Fingerprint status error:", error);
         setBioStatus(friendlyBioError(error), "warn");
     }
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 async function setupFingerprint() {
     if (!jwtToken) {
-        alert("You are not signed in yet. Make sure the backend is running, then try again.");
+        alert("Please log in with your email and password first.");
+        return;
+    }
+
+    if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+        alert("Fingerprint/passkey setup requires a supported browser on HTTPS or localhost.");
         return;
     }
 
     try {
         const existing = await fetchCredentials(jwtToken);
 
-        // If a fingerprint already exists, reuse the SAME vault key.
-        // A brand-new key would make every saved password unreadable.
+        // Reuse the existing vault key so previously saved entries remain decryptable.
         const vaultKey = existing.length > 0
-            ? await unlockWithFingerprint(jwtToken)
+            ? await getVaultKeyWithFallback(jwtToken)
             : await newVaultKey();
 
-        await enrollFingerprint(jwtToken, vaultKey);
+        const masterPassword = prompt("Create a vault master password for backup unlock (at least 8 characters):");
+        if (!masterPassword || masterPassword.length < 8) {
+            alert("Please choose a vault master password with at least 8 characters.");
+            return;
+        }
+        const confirmPassword = prompt("Re-enter your vault master password:");
+        if (confirmPassword !== masterPassword) {
+            alert("The passwords did not match. Fingerprint setup was cancelled.");
+            return;
+        }
 
-        alert("Fingerprint set up successfully! You can now unlock your vault with your fingerprint.");
+        const wrappedVaultKeyPassword = await wrapVaultKeyWithPassword(vaultKey, masterPassword);
+
+        // Add a password-wrapped copy to existing credentials first, for recovery.
+        if (existing.length > 0) {
+            await savePasswordFallback(jwtToken, wrappedVaultKeyPassword);
+        }
+
+        await enrollFingerprint(jwtToken, vaultKey, wrappedVaultKeyPassword);
+
+        alert("Biometric/passkey setup completed. Your vault also has a password fallback.");
         await refreshBioStatus();
 
     } catch (error) {
-        console.error("Fingerprint setup error:", error);
-        alert("Fingerprint setup failed: " + friendlyBioError(error));
+        console.error("Biometric setup error:", error);
+        alert("Biometric setup failed: " + friendlyBioError(error));
     }
 }
 
-async function signInWithFingerprint() {
-    const email = $("bioEmail").value.trim();
+// Set or reset the password fallback without registering another biometric credential.
+async function setupPasswordFallback() {
+    if (!jwtToken) {
+        alert("Please log in first.");
+        return;
+    }
+
+    try {
+        const existing = await fetchCredentials(jwtToken);
+        if (existing.length === 0) {
+            alert("Set up fingerprint/passkey unlock first.");
+            return;
+        }
+
+        const vaultKey = await getVaultKeyWithFallback(jwtToken);
+        const password = prompt("Create a vault master password (at least 8 characters):");
+        if (!password || password.length < 8) {
+            alert("Please choose a password with at least 8 characters.");
+            return;
+        }
+        const confirmation = prompt("Re-enter your vault master password:");
+        if (confirmation !== password) {
+            alert("The passwords did not match.");
+            return;
+        }
+
+        const wrapped = await wrapVaultKeyWithPassword(vaultKey, password);
+        await savePasswordFallback(jwtToken, wrapped);
+        alert("Vault master-password fallback saved.");
+        await refreshBioStatus();
+    } catch (error) {
+        alert("Could not set up password fallback: " + friendlyBioError(error));
+    }
+}
+
+async function signInWithFingerprint(emailInputId = "bioEmail") {
+    if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) {
+        alert("Biometric sign-in requires a supported browser on HTTPS or localhost.");
+        return;
+    }
+
+    const emailField = $(emailInputId);
+    const email = emailField ? emailField.value.trim() : "";
 
     if (!email) {
         alert("Please type your email first.");
@@ -1464,7 +1489,12 @@ async function signInWithFingerprint() {
 
     try {
         jwtToken = await loginWithFingerprint(email);
+        localStorage.setItem("jwtToken", jwtToken);
+        $("bioEmail").value = email;
+        $("loginBioEmail").value = email;
 
+        showPage("home");
+        updateStats();
         await loadVaultEntries();
         await loadGameProgress();
         await refreshBioStatus();
@@ -1487,7 +1517,7 @@ window.addEventListener("DOMContentLoaded", () => {
     $("lessonCloseBtn").addEventListener("click", quitLesson);
     $("completeContinueBtn").addEventListener("click", openGamePath);
 
-    $("bioEmail").value = DEMO_EMAIL;
+    $("bioEmail").value = "";
 
     // Keyboard shortcuts in a lesson: 1-4 pick an answer, Enter continues.
     document.addEventListener("keydown", (event) => {
@@ -1508,13 +1538,6 @@ window.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-<<<<<<< HEAD
-    //autoLogin();
-    checkAuth();
-=======
-    showPage("home");
     updateStats();
-    refreshBioStatus();
-    autoLogin();
->>>>>>> Redesign game UI with characters and fingerprint sign-in
+    checkAuth();
 });

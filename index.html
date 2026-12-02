@@ -32,7 +32,7 @@
     <button type="button" data-page="game" onclick="showPage('game')">🎮 Safety Game</button>
     <button type="button" data-page="scam" onclick="showPage('scam')">🔍 Scam Checker</button>
     <button type="button" data-page="vault" onclick="showPage('vault')">🔐 Password Vault</button>
-    <!-- PASTE YOUR TEAMMATE'S LOGOUT BUTTON LINE HERE -->
+    <button type="button" class="logout-button" onclick="logout()">🚪 Log out</button>
 </nav>
 
     <main class="container">
@@ -307,8 +307,8 @@
 
             <div class="notice">
                 <strong>Important:</strong>
-                Your vault is unlocked with your fingerprint. Set it up once,
-                then use <em>Show password</em> to view an entry.
+                Unlock with your device's fingerprint or face authentication.
+                You can also use your vault master password if biometric unlock is unavailable.
             </div>
 
             <div class="vault-layout">
@@ -317,7 +317,10 @@
                 <div class="card">
 
                     <button type="button" class="primary-button" onclick="setupFingerprint()">
-                        👆 Set Up Fingerprint Unlock
+                        👆 Set Up Biometric Unlock
+                    </button>
+                    <button type="button" class="secondary-button" onclick="setupPasswordFallback()">
+                        🔑 Set Up / Reset Master Password
                     </button>
                     <p class="bio-status help-text" aria-live="polite"></p>
 
@@ -365,7 +368,7 @@
                     <h2>My Saved Passwords</h2>
 
                     <p class="help-text">
-                        Select Show Password to unlock an entry with your fingerprint.
+                        Select Show Password to unlock with biometrics. If needed, the master password is the fallback.
                     </p>
 
                     <div id="vaultList" aria-live="polite">
@@ -395,8 +398,21 @@
 
                     <button type="submit" class="primary-button" style="width: 100%;">Login</button>
                 </form>
+
+                <div class="login-biometric">
+                    <h2>Or sign in with your device</h2>
+                    <label for="loginBioEmail">Email for biometric sign-in:</label>
+                    <input type="email" id="loginBioEmail" class="form-input"
+                        autocomplete="username webauthn" placeholder="you@example.com">
+                    <button type="button" class="secondary-button" style="width: 100%;"
+                        onclick="signInWithFingerprint('loginBioEmail')">
+                        👆 Sign In With Fingerprint / Passkey
+                    </button>
+                    <p class="bio-status help-text" aria-live="polite"></p>
+                </div>
+
                 <p style="margin-top: 15px; text-align: center;">
-                    Don't have an account? <a href="#" onclick="showPage('register')">Register here</a>
+                    Don't have an account? <a href="#" onclick="event.preventDefault(); showPage('register')">Register here</a>
                 </p>
             </div>
         </section>
@@ -418,7 +434,7 @@
                     <button type="submit" class="primary-button" style="width: 100%;">Register</button>
                 </form>
                 <p style="margin-top: 15px; text-align: center;">
-                  Already have an account? <a href="#" onclick="showPage('login')">Login here</a>
+                  Already have an account? <a href="#" onclick="event.preventDefault(); showPage('login')">Login here</a>
                 </p>
             </div>
         </section>

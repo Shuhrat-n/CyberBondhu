@@ -1292,3 +1292,73 @@ body.in-lesson .container {
     border-radius: 18px;
     padding: 2px;
 }
+
+/* ---------- Login biometric option and logout ---------- */
+.navigation .logout-button {
+    background: var(--orange-soft);
+    color: var(--navy-dark);
+    border-color: var(--orange-dark);
+}
+
+.navigation .logout-button:hover {
+    background: #ffe4ad;
+}
+
+.login-biometric {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 2px dashed var(--line);
+}
+
+.login-biometric h2 {
+    margin-top: 0;
+    font-size: 23px;
+}
+
+.login-biometric .form-input {
+    margin-bottom: 12px;
+}
+
+.bio-status {
+    margin: 10px 0;
+    line-height: 1.45;
+}
+
+.bio-status.ok {
+    color: var(--green-ink);
+    font-weight: 700;
+}
+
+.bio-status.warn {
+    color: #8a4b00;
+    font-weight: 700;
+}
+
+/* Make the lesson path feel like a friendly learning journey */
+.path-node {
+    border: 4px solid rgba(255, 255, 255, 0.9);
+    outline: 2px solid rgba(18, 59, 93, 0.12);
+}
+
+.path-node.current {
+    transform: scale(1.04);
+}
+
+.path-node:focus-visible,
+.choice:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 4px solid #147fc0;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .login-biometric h2 {
+        font-size: 21px;
+    }
+
+    .navigation .logout-button {
+        flex: 1 1 100%;
+    }
+}
