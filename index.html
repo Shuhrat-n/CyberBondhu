@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,6 +7,11 @@
 
     <title>CyberBondhu - Your Online Safety Friend</title>
 
+    <!-- Fonts: Baloo Da 2 (headings) and Hind Siliguri (text). Both support Bengali. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -15,46 +19,41 @@
 
     <!-- HEADER -->
     <header class="header">
-        <div class="logo">🛡️ CyberBondhu</div>
-        <p>Your friendly online safety assistant</p>
+        <img class="header-mascot" src="assets/bagha.jpg" alt="">
+        <div>
+            <div class="logo">CyberBondhu <span class="logo-bn">সাইবারবন্ধু</span></div>
+            <p>Your friendly online safety assistant</p>
+        </div>
     </header>
 
     <!-- NAVIGATION -->
-    <nav class="navigation" aria-label="Main navigation">
-
-        <button type="button" onclick="showPage('home')">
-            Home
-        </button>
-
-        <button type="button" onclick="showPage('game')">
-            Safety Game
-        </button>
-
-        <button type="button" onclick="showPage('scam')">
-            Scam Checker
-        </button>
-
-        <button type="button" onclick="showPage('vault')">
-            Password Vault
-        </button>
-        <button type="button" id="authBtn" onclick="logout()" class="secondary-button" style="margin-left: 10px;">
-            Logout
-        </button>
-
-    </nav>
+   <nav class="navigation" aria-label="Main navigation">
+    <button type="button" data-page="home" onclick="showPage('home')">🏠 Home</button>
+    <button type="button" data-page="game" onclick="showPage('game')">🎮 Safety Game</button>
+    <button type="button" data-page="scam" onclick="showPage('scam')">🔍 Scam Checker</button>
+    <button type="button" data-page="vault" onclick="showPage('vault')">🔐 Password Vault</button>
+    <!-- PASTE YOUR TEAMMATE'S LOGOUT BUTTON LINE HERE -->
+</nav>
 
     <main class="container">
 
-        <!-- HOME PAGE -->
+        <!-- ============ HOME ============ -->
         <section id="home" class="page">
 
-            <h1>Welcome to CyberBondhu!</h1>
-
-            <p class="intro">
-                Your friendly companion for staying safer online.
-                We help you recognize suspicious messages and
-                understand how to protect your online accounts.
-            </p>
+            <div class="hero">
+                <img class="hero-mascot" src="assets/bagha.jpg" alt="Bagha the tiger guardian">
+                <div>
+                    <h1>Welcome to CyberBondhu!</h1>
+                    <p class="intro">
+                        Your friendly companion for staying safer online.
+                        Learn to spot suspicious messages and protect your accounts,
+                        one short lesson at a time.
+                    </p>
+                    <button type="button" class="primary-button" onclick="showPage('game')">
+                        Start Learning
+                    </button>
+                </div>
+            </div>
 
             <div class="notice">
                 <strong>Remember:</strong>
@@ -66,316 +65,294 @@
             <div class="card game-progress-card">
                 <h2>Your Online Safety Progress</h2>
 
-                <div
-                    id="gameProgressCircle"
-                    class="game-progress-circle"
-                    role="progressbar"
-                    aria-label="Online safety game progress"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
+                <div id="gameProgressCircle" class="game-progress-circle" role="progressbar"
+                    aria-label="Online safety game progress" aria-valuemin="0" aria-valuemax="100"
                     aria-valuenow="0">
                     <span id="gameProgressPercent">0%</span>
                 </div>
 
-                <p id="gameProgressText" aria-live="polite">
-                    Loading your progress...
-                </p>
+                <p id="gameProgressText" aria-live="polite">Loading your progress...</p>
             </div>
 
             <div class="card-container">
 
                 <article class="card">
-
                     <div class="icon">🔍</div>
-
                     <h2>Check a Message</h2>
-
-                    <p>
-                        Received a strange message?
-                        Look for common warning signs before responding.
-                    </p>
-
-                    <button
-                        type="button"
-                        class="primary-button"
-                        onclick="showPage('scam')">
-
+                    <p>Received a strange message? Look for common warning signs before responding.</p>
+                    <button type="button" class="primary-button" onclick="showPage('scam')">
                         Check a Message
-
                     </button>
-
                 </article>
 
                 <article class="card">
-
                     <div class="icon">🔐</div>
-
                     <h2>Password Vault</h2>
-
-                    <p>
-                        Save and organize your password information
-                        using browser-based encryption.
-                    </p>
-
-                    <button
-                        type="button"
-                        class="primary-button"
-                        onclick="showPage('vault')">
-
+                    <p>Save and organize your password information using browser-based encryption.</p>
+                    <button type="button" class="primary-button" onclick="showPage('vault')">
                         Open Password Vault
-
                     </button>
-
                 </article>
 
                 <article class="card">
-
                     <div class="icon">💡</div>
-
                     <h2>Online Safety Tip</h2>
-
-                    <p>
-                        If someone asks for your OTP or password,
-                        stop and verify their identity first.
-                    </p>
-
+                    <p>If someone asks for your OTP or password, stop and verify their identity first.</p>
                 </article>
 
             </div>
 
-        </section>
+            <!-- MEET THE CHARACTERS -->
+            <h2 class="section-title">Meet your safety friends</h2>
 
-        <!-- CYBERBONDHU SAFETY GAME PAGE -->
-        <section id="game" class="page hidden">
+            <div class="card-container">
 
-            <h1>🎮 Online Safety Game</h1>
+                <article class="card character-card">
+                    <img src="assets/bagha.jpg" alt="Bagha the tiger">
+                    <h3>বাঘা · Bagha</h3>
+                    <p class="character-role">The Guardian</p>
+                    <p>Keeps your accounts safe with strong passwords and fingerprint lock.</p>
+                </article>
 
-            <p class="intro">
-                Read the message carefully. Choose the safest action.
-                Learn how to recognize suspicious messages.
-            </p>
+                <article class="card character-card">
+                    <img src="assets/doyel.jpg" alt="Doyel the magpie-robin">
+                    <h3>দোয়েল · Doyel</h3>
+                    <p class="character-role">The Scout</p>
+                    <p>Spots fake links and strange messages before they can fool you.</p>
+                </article>
 
-            <div class="card game-card">
+                <article class="card character-card character-villain">
+                    <img src="assets/shiyal.jpg" alt="Sheyal Pondit the jackal">
+                    <h3>শেয়াল পণ্ডিত · Sheyal Pondit</h3>
+                    <p class="character-role">The Trickster</p>
+                    <p>Sends fake prizes and urgent warnings. Learn his tricks and never fall for them.</p>
+                </article>
 
-                <p id="gameScenarioCount" class="help-text">
-                    Loading scenario...
+            </div>
+
+            <!-- FINGERPRINT SECURITY -->
+            <article class="card bio-card">
+                <div class="icon">👆</div>
+                <h2>Fingerprint Security</h2>
+                <p>
+                    Lock your Password Vault with your fingerprint or face unlock,
+                    and sign in without typing a password.
                 </p>
 
-                <h2 id="gameScenarioTitle">Safety Challenge</h2>
+                <p class="bio-status help-text" aria-live="polite">Checking fingerprint support...</p>
 
-                <div class="game-message-area">
-                    <p class="game-message-label">Message received:</p>
-                    <div
-                        id="gameMessage"
-                        class="game-message-bubble"
-                        aria-live="polite">
-                        Your message will appear here.
+                <label for="bioEmail">Email for fingerprint sign-in:</label>
+                <input type="email" id="bioEmail" class="form-input" autocomplete="username webauthn"
+                    placeholder="you@example.com">
+
+                <div class="button-row">
+                    <button type="button" class="primary-button" onclick="setupFingerprint()">
+                        Set Up Fingerprint
+                    </button>
+                    <button type="button" class="secondary-button" onclick="signInWithFingerprint()">
+                        Sign In With Fingerprint
+                    </button>
+                </div>
+            </article>
+
+        </section>
+
+
+        <!-- ============ SAFETY GAME ============ -->
+        <section id="game" class="page hidden">
+
+            <!-- LEARNING PATH -->
+            <div id="gamePathView">
+
+                <div class="stat-bar" aria-label="Your learning stats">
+                    <div class="stat"><span class="stat-icon" aria-hidden="true">🔥</span><strong id="statStreak">0</strong> day streak</div>
+                    <div class="stat"><span class="stat-icon" aria-hidden="true">⚡</span><strong id="statXp">0</strong> XP</div>
+                    <div class="stat"><span class="stat-icon" aria-hidden="true">🎓</span><strong id="statLessons">0</strong> lessons</div>
+                </div>
+
+                <div class="unit-banner">
+                    <img class="unit-mascot" src="assets/bagha.jpg" alt="">
+                    <div>
+                        <p class="unit-kicker">Unit 1</p>
+                        <h1 class="unit-title">Spot the Scam</h1>
+                        <p class="unit-sub">Beat Sheyal Pondit's tricks, one lesson at a time.</p>
                     </div>
                 </div>
 
-                <h2>What should you do?</h2>
+                <p id="gameNotice" class="game-notice hidden" role="alert"></p>
 
-                <div
-                    id="gameChoices"
-                    class="game-choices"
-                    role="group"
-                    aria-label="Answer choices">
-                </div>
+                <ol id="pathNodes" class="path" aria-label="Lessons"></ol>
 
-                <div
-                    id="gameFeedback"
-                    class="game-feedback hidden"
-                    role="status"
-                    aria-live="polite">
-                </div>
-
-                <button
-                    type="button"
-                    id="gameNextBtn"
-                    class="primary-button hidden">
-                    Next Scenario
+                <button type="button" class="secondary-button" onclick="showPage('home')">
+                    Back to Home
                 </button>
+            </div>
+
+            <!-- LESSON SCREEN -->
+            <div id="gameLessonView" class="lesson hidden">
+
+                <div class="lesson-top">
+                    <button type="button" id="lessonCloseBtn" class="icon-btn" aria-label="Quit lesson">✕</button>
+
+                    <div id="lessonProgressTrack" class="progress-track" role="progressbar"
+                        aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="lessonProgressFill" class="progress-fill"></div>
+                    </div>
+
+                    <span id="gameScenarioCount" class="lesson-count">1 / 5</span>
+                </div>
+
+                <div class="lesson-body">
+                    <p class="lesson-kicker">Choose the safest action</p>
+                    <h2 id="gameScenarioTitle">Loading...</h2>
+
+                    <div class="chat-row">
+                        <img class="chat-avatar" src="assets/shiyal.jpg" alt="">
+                        <div class="chat-bubble-wrap">
+                            <p class="chat-sender">Unknown sender</p>
+                            <div id="gameMessage" class="chat-bubble" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <h3 class="lesson-question">What should you do?</h3>
+
+                    <div id="gameChoices" class="choices" role="group" aria-label="Answer choices"></div>
+                </div>
+
+                <!-- INSTANT FEEDBACK PANEL -->
+                <div id="gameFeedback" class="feedback-sheet hidden" role="status" aria-live="polite">
+                    <img id="feedbackChar" class="feedback-char" src="assets/bagha.jpg" alt="">
+                    <div class="feedback-text">
+                        <h2 id="feedbackTitle"></h2>
+                        <p id="feedbackMessage"></p>
+                        <p id="feedbackSafest" class="feedback-safest"></p>
+                    </div>
+                    <button type="button" id="gameNextBtn" class="continue-btn">Continue</button>
+                </div>
 
             </div>
 
-            <button
-                type="button"
-                class="secondary-button"
-                onclick="showPage('home')">
-                Back to Home
-            </button>
+            <!-- LESSON COMPLETE -->
+            <div id="gameCompleteView" class="card complete hidden">
+                <img class="complete-mascot" src="assets/bagha.jpg" alt="">
+                <h2 id="completeTitle">Lesson complete!</h2>
+                <p id="completeMessage"></p>
+
+                <div class="complete-stats">
+                    <div class="complete-stat xp"><span>XP earned</span><strong id="completeXp">0</strong></div>
+                    <div class="complete-stat acc"><span>Accuracy</span><strong id="completeAccuracy">0%</strong></div>
+                    <div class="complete-stat streak"><span>Day streak</span><strong id="completeStreak">0</strong></div>
+                </div>
+
+                <button type="button" id="completeContinueBtn" class="continue-btn">Continue</button>
+            </div>
 
         </section>
 
-        <!-- SCAM CHECKER PAGE -->
-        <section id="scam" class="page">
+
+        <!-- ============ SCAM CHECKER ============ -->
+        <section id="scam" class="page hidden">
 
             <h1>🔍 Scam Message Checker</h1>
 
             <p class="intro">
                 Not sure whether a message is genuine?
-                Paste the message below to check for common
-                warning signs.
+                Paste the message below to check for common warning signs.
             </p>
 
             <div class="card scam-card">
 
-                <label for="messageInput">
-                    Paste the message you received:
-                </label>
+                <label for="messageInput">Paste the message you received:</label>
 
-                <textarea
-                    id="messageInput"
-                    placeholder="Example: Your bank account will be blocked. Click this link immediately and enter your OTP to verify your account."
-                    rows="7"
-                    aria-describedby="scamHelp">
-                </textarea>
+                <textarea id="messageInput" rows="7" aria-describedby="scamHelp"
+                    placeholder="Example: Your bank account will be blocked. Click this link immediately and enter your OTP to verify your account."></textarea>
 
                 <p id="scamHelp" class="help-text">
                     You can paste the complete message here.
                     Do not share your own passwords or OTPs.
                 </p>
 
-                <button
-                    type="button"
-                    class="primary-button"
-                    onclick="checkMessage()">
-
+                <button type="button" class="primary-button" onclick="checkMessage()">
                     Check for Warning Signs
-
                 </button>
 
-                <div
-                    id="result"
-                    class="result"
-                    role="status"
-                    aria-live="polite">
-                </div>
+                <div id="result" class="result" role="status" aria-live="polite"></div>
 
             </div>
 
             <div class="notice">
                 <strong>Important safety reminder:</strong>
-                This checker looks for common suspicious words and
-                phrases. It cannot identify every scam. A message
-                without warning signs is not guaranteed to be safe.
-                Always verify unexpected messages through official
-                contact information.
+                This checker looks for common suspicious words and phrases.
+                It cannot identify every scam. A message without warning signs
+                is not guaranteed to be safe. Always verify unexpected messages
+                through official contact information.
             </div>
 
-            <button
-                type="button"
-                class="secondary-button"
-                onclick="showPage('home')">
-
+            <button type="button" class="secondary-button" onclick="showPage('home')">
                 Back to Home
-
             </button>
 
         </section>
 
-        <!-- PASSWORD VAULT PAGE -->
-        <section id="vault" class="page">
+
+        <!-- ============ PASSWORD VAULT ============ -->
+        <section id="vault" class="page hidden">
 
             <h1>🔐 Password Vault</h1>
 
             <p class="intro">
                 Keep your saved password information organized.
-                Your password is encrypted in your browser before
-                it is sent to the server.
+                Your password is encrypted in your browser before it is sent to the server.
             </p>
 
             <div class="notice">
                 <strong>Important:</strong>
-                Remember your Master Password. It is used to
-                encrypt and unlock your saved passwords.
-                Do not share it with anyone.
+                Your vault is unlocked with your fingerprint. Set it up once,
+                then use <em>Show password</em> to view an entry.
             </div>
 
             <div class="vault-layout">
 
                 <!-- ADD / EDIT FORM -->
                 <div class="card">
+
                     <button type="button" class="primary-button" onclick="setupFingerprint()">
-                        Set Up Fingerprint Unlock
+                        👆 Set Up Fingerprint Unlock
                     </button>
+                    <p class="bio-status help-text" aria-live="polite"></p>
+
                     <h2 id="formTitle">Add a New Password</h2>
 
                     <form id="vaultForm">
 
-                        <input
-                            type="hidden"
-                            id="entryId"
-                            value="">
+                        <input type="hidden" id="entryId" value="">
 
-                        <label for="siteName">
-                            Website or App Name:
-                        </label>
+                        <label for="siteName">Website or App Name:</label>
+                        <input type="text" id="siteName" class="form-input" maxlength="100" required>
 
-                        <input
-                            type="text"
-                            id="siteName"
-                            class="form-input"
-                            maxlength="100"
-                            required>
+                        <label for="siteUrl">Website Address:</label>
+                        <input type="url" id="siteUrl" class="form-input" maxlength="500"
+                            placeholder="https://example.com" required>
 
-                        <label for="siteUrl">
-                            Website Address:
-                        </label>
+                        <label for="accountUsername">Username or Email:</label>
+                        <input type="text" id="accountUsername" class="form-input" required>
 
-                        <input
-                            type="url"
-                            id="siteUrl"
-                            class="form-input"
-                            maxlength="500"
-                            placeholder="https://example.com"
-                            required>
-
-                        <label for="accountUsername">
-                            Username or Email:
-                        </label>
-
-                        <input
-                            type="text"
-                            id="accountUsername"
-                            class="form-input"
-                            required>
-
-                        <label for="accountPassword">
-                            Account Password:
-                        </label>
-
-                        <input
-                            type="password"
-                            id="accountPassword"
-                            class="form-input"
-                            autocomplete="new-password"
-                            required>
+                        <label for="accountPassword">Account Password:</label>
+                        <input type="password" id="accountPassword" class="form-input"
+                            autocomplete="new-password" required>
 
                         <p class="help-text">
-                            When editing an entry, leave this field
-                            blank if you want to keep the existing
-                            password.
+                            When editing an entry, leave this field blank
+                            if you want to keep the existing password.
                         </p>
 
-                        <button
-                            type="submit"
-                            class="primary-button"
-                            id="submitBtn">
-
+                        <button type="submit" class="primary-button" id="submitBtn">
                             Save Password
-
                         </button>
 
-                        <button
-                            type="button"
-                            class="secondary-button"
-                            id="cancelBtn"
-                            style="display: none;"
-                            onclick="resetForm()">
-
+                        <button type="button" class="secondary-button" id="cancelBtn"
+                            style="display: none;" onclick="resetForm()">
                             Cancel Editing
-
                         </button>
 
                     </form>
@@ -388,8 +365,7 @@
                     <h2>My Saved Passwords</h2>
 
                     <p class="help-text">
-                        Select Show Password to unlock an entry.
-                        Your Master Password will be requested.
+                        Select Show Password to unlock an entry with your fingerprint.
                     </p>
 
                     <div id="vaultList" aria-live="polite">
@@ -400,13 +376,8 @@
 
             </div>
 
-            <button
-                type="button"
-                class="secondary-button"
-                onclick="showPage('home')">
-
+            <button type="button" class="secondary-button" onclick="showPage('home')">
                 Back to Home
-
             </button>
 
         </section>
@@ -456,11 +427,8 @@
 
     <!-- FOOTER -->
     <footer class="footer">
-
         <p>CyberBondhu © 2026</p>
-
         <p>Stay alert. Stay safe. Stay connected.</p>
-
     </footer>
 
     <!-- JAVASCRIPT -->
