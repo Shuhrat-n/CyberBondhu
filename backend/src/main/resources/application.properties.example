@@ -11,3 +11,4 @@ spring.jpa.show-sql=true
 # API Keys (Paste your own keys here)
 safebrowsing.api-key=YOUR_GOOGLE_SAFE_BROWSING_KEY
 virustotal.api-key=YOUR_VIRUSTOTAL_KEY
+jwt.secret=CyberBondhuTemporarySecretKeyForLocalTesting12345678901234567890

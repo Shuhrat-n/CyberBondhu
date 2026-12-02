@@ -1253,7 +1253,7 @@ function friendlyBioError(error) {
         return "The fingerprint check was cancelled or timed out. Please try again.";
     }
     if (name === "InvalidStateError") {
-        return "This device already has a fingerprint saved for this website. Try clearing your browser data or logging in on a different account.";
+        return "A fingerprint is already set up on this device.";
     }
     if (name === "SecurityError") {
         return "Open the site at http://localhost:5500 (not an IP address). " +

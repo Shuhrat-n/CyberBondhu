@@ -65,7 +65,13 @@ public class WebAuthnController {
         regPending.remove(user.getEmail());
 
         String wrapped = body.get("wrappedVaultKey") instanceof String s ? s : null;
-        if (wrapped == null || wrapped.isBlank() || wrapped.length() > 4000) throw bad("wrappedVaultKey is required");
+        if (wrapped == null || wrapped.isBlank() || wrapped.length() > 4000) {
+            throw bad("wrappedVaultKey is required");
+        }
+        String wrappedPassword = body.get("wrappedVaultKeyPassword") instanceof String s ? s : null;
+        if (wrappedPassword != null && wrappedPassword.length() > 5000) {
+            throw bad("wrappedVaultKeyPassword is too long");
+        }
 
         try {
             String credJson = mapper.writeValueAsString(body.get("credential"));
@@ -79,6 +85,7 @@ public class WebAuthnController {
             c.setPublicKey(result.getPublicKeyCose().getBase64Url());
             c.setSignCount(result.getSignatureCount());
             c.setWrappedVaultKey(wrapped);
+            c.setWrappedVaultKeyPassword(wrappedPassword);
             creds.save(c);
             return Map.of("status", "enrolled");
         } catch (Exception e) {
@@ -87,12 +94,41 @@ public class WebAuthnController {
     }
 
     // credential ids + wrapped keys, for unlocking the vault in the browser
-    public record CredentialInfo(String credentialId, String wrappedVaultKey) {}
+    public record CredentialInfo(
+            String credentialId,
+            String wrappedVaultKey,
+            String wrappedVaultKeyPassword) {}
 
     @GetMapping("/credentials")
     public List<CredentialInfo> credentials(Authentication auth) {
         return creds.findByUserId(currentUser.id(auth)).stream()
-                .map(c -> new CredentialInfo(c.getCredentialId(), c.getWrappedVaultKey())).toList();
+                .map(c -> new CredentialInfo(
+                        c.getCredentialId(),
+                        c.getWrappedVaultKey(),
+                        c.getWrappedVaultKeyPassword()))
+                .toList();
+    }
+
+    // Save a password-wrapped copy of the same vault key for recovery.
+    // The master password is never sent to the server; only the encrypted key is stored.
+    @PostMapping("/password-wrap")
+    public Map<String, String> savePasswordWrap(
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        String wrapped = body.get("wrappedVaultKeyPassword");
+        if (wrapped == null || wrapped.isBlank() || wrapped.length() > 5000) {
+            throw bad("wrappedVaultKeyPassword is required");
+        }
+
+        Long userId = currentUser.id(auth);
+        List<WebAuthnCredential> userCredentials = creds.findByUserId(userId);
+        if (userCredentials.isEmpty()) {
+            throw bad("Set up biometric unlock before adding a password fallback");
+        }
+
+        userCredentials.forEach(c -> c.setWrappedVaultKeyPassword(wrapped));
+        creds.saveAll(userCredentials);
+        return Map.of("status", "password-fallback-saved");
     }
 
     // ---------- fingerprint login (public endpoints) ----------
