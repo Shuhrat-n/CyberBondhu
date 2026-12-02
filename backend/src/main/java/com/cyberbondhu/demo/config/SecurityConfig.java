@@ -41,6 +41,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
+                 .requestMatchers("/", "/index.html", "/*.js", "/*.css", "/*.png", "/*.jpg", "/favicon.ico").permitAll()
                  .requestMatchers("/api/auth/**").permitAll()
                  .requestMatchers("/api/scam/**").permitAll()
                  .requestMatchers("/api/webauthn/login/**").permitAll()

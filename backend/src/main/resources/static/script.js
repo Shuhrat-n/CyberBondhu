@@ -55,9 +55,10 @@ function showPage(pageId) {
 // ============================================
 
 const CURRENT_USER_ID = 1;
-const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+/*const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
     ? "http://localhost:8080"
-    : " https://spotlight-finalist-refill.ngrok-free.dev";
+    : " https://spotlight-finalist-refill.ngrok-free.dev";*/
+const BASE_URL = location.port === "5500" ? "http://localhost:8080" : location.origin;
 
 const API_BASE_URL = `${BASE_URL}/api/vault`;
 const AUTH_URL = `${BASE_URL}/api/auth`;
@@ -190,52 +191,7 @@ function logout() {
 
 // ---------- LOGIN ----------
 
-<<<<<<< HEAD
-/*async function autoLogin() {
-    const vaultList = document.getElementById("vaultList");
-=======
-async function autoLogin() {
-    const vaultList = $("vaultList");
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 
-    try {
-        if (vaultList) {
-            vaultList.textContent = "Connecting to your Password Vault...";
-        }
-
-        const response = await fetch(`${AUTH_URL}/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
-        });
-
-        if (!response.ok) {
-            throw new Error("Login failed. Please check the backend.");
-        }
-
-        const data = await response.json();
-
-        if (!data.token) {
-            throw new Error("The server did not return an authentication token.");
-        }
-
-        jwtToken = data.token;
-
-        await loadVaultEntries();
-        await loadGameProgress();
-        await refreshBioStatus();
-
-    } catch (error) {
-        console.error("Login error:", error);
-
-        if (vaultList) {
-            vaultList.textContent =
-                "Unable to connect. Please make sure the backend is running.";
-        }
-
-        showGameNotice("Unable to connect. Please make sure the backend is running.");
-    }
-}*/
 
 
 // ============================================
@@ -1078,12 +1034,8 @@ async function checkMessage() {
     result.textContent = "Analyzing message securely...";
 
     try {
-<<<<<<< HEAD
         // Call backend using the existing API helper
         const response = await apiRequest(`${BASE_URL}/api/scam/check`, {
-=======
-        const response = await apiRequest("http://localhost:8080/api/scam/check", {
->>>>>>> Redesign game UI with characters and fingerprint sign-in
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: message, lang: "en" })
@@ -1117,19 +1069,11 @@ async function checkMessage() {
         result.textContent = "Error connecting to the secure server. Please ensure you are logged in.";
     }
 }
-<<<<<<< HEAD
-/////////////////////////////////////// 
-//const API = "http://localhost:8080/api";
-const API = `${BASE_URL}/api`;
-=======
-
-
 // ============================================
 // FINGERPRINT (WebAuthn + PRF) - VAULT KEY AND SIGN-IN
 // ============================================
 
-const API = "http://localhost:8080/api";
->>>>>>> Redesign game UI with characters and fingerprint sign-in
+const API = `${BASE_URL}/api`;
 const PRF_SALT = new TextEncoder().encode("cyberbondhu-vault-v1");
 
 const b64u = {
@@ -1200,41 +1144,9 @@ async function fetchCredentials(token) {
 
 // --- enroll (after normal login) ---
 async function enrollFingerprint(token, vaultKey) {
-<<<<<<< HEAD
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const { publicKey } = await (await fetch(`${BASE_URL}/webauthn/register/options`, { method: "POST", headers })).json();
-  publicKey.challenge = b64u.dec(publicKey.challenge);
-  publicKey.user.id = b64u.dec(publicKey.user.id);
-  (publicKey.excludeCredentials || []).forEach(c => c.id = b64u.dec(c.id));
-  publicKey.extensions = { ...(publicKey.extensions || {}), prf: {} };
-
-  const cred = await navigator.credentials.create({ publicKey });
-  if (!cred.getClientExtensionResults().prf?.enabled) throw new Error("PRF_UNSUPPORTED");
-
-  const { secret } = await prfSecret([cred.rawId]);            // second touch to get the secret
-  const wrappedVaultKey = await wrapVaultKey(vaultKey, secret);
-
-  const res = await fetch(`${BASE_URL}/webauthn/register/verify`, {
-    method: "POST", headers,
-    body: JSON.stringify({
-      wrappedVaultKey,
-      credential: {
-        id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type,
-        response: { clientDataJSON: b64u.enc(cred.response.clientDataJSON),
-                    attestationObject: b64u.enc(cred.response.attestationObject) },
-        clientExtensionResults: {},
-      },
-    }),
-  });
-  if (!res.ok) {
-  let msg = "Setup failed (" + res.status + ")";
-  try { msg = (await res.json()).error || (await res.json()).message || msg; } catch (_) {}
-  throw new Error(msg);
-}
-=======
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
-    const optionsRes = await fetch(`${API}/webauthn/register/options`, { method: "POST", headers });
+    const optionsRes = await fetch(`${WEBAUTHN_URL}/register/options`, { method: "POST", headers });
     if (!optionsRes.ok) throw new Error(await readError(optionsRes, "Setup failed"));
 
     const { publicKey } = await optionsRes.json();
@@ -1265,18 +1177,11 @@ async function enrollFingerprint(token, vaultKey) {
     });
 
     if (!res.ok) throw new Error(await readError(res, "Setup failed"));
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 // --- unlock the vault with a fingerprint ---
 async function unlockWithFingerprint(token) {
-<<<<<<< HEAD
-  const list = await (await fetch(`${BASE_URL}/webauthn/credentials`,
-        { headers: { Authorization: `Bearer ${token}` } })).json();
-  const { secret, credentialId } = await prfSecret(list.map(c => b64u.dec(c.credentialId)));
-  const match = list.find(c => c.credentialId === credentialId);
-  return unwrapVaultKey(match.wrappedVaultKey, secret);        // CryptoKey for encrypting/decrypting entries
-=======
+
     const list = await fetchCredentials(token);
     if (list.length === 0) throw new Error("NO_FINGERPRINT");
 
@@ -1285,32 +1190,12 @@ async function unlockWithFingerprint(token) {
     if (!match) throw new Error("NO_FINGERPRINT");
 
     return unwrapVaultKey(match.wrappedVaultKey, secret);   // CryptoKey for entries
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 // --- log in with a fingerprint instead of a password ---
 async function loginWithFingerprint(email) {
-<<<<<<< HEAD
-  const { requestId, options } = await (await fetch(`${BASE_URL}/webauthn/login/options`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).json();
-  const pk = options.publicKey;
-  pk.challenge = b64u.dec(pk.challenge);
-  (pk.allowCredentials || []).forEach(c => c.id = b64u.dec(c.id));
-  const a = await navigator.credentials.get({ publicKey: pk });
 
-  const res = await fetch(`${BASE_URL}/webauthn/login/verify`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, credential: {
-      id: a.id, rawId: b64u.enc(a.rawId), type: a.type,
-      response: { clientDataJSON: b64u.enc(a.response.clientDataJSON),
-                  authenticatorData: b64u.enc(a.response.authenticatorData),
-                  signature: b64u.enc(a.response.signature),
-                  userHandle: a.response.userHandle ? b64u.enc(a.response.userHandle) : null },
-      clientExtensionResults: {} } }),
-  });
-  return (await res.json()).token;
-=======
-    const optionsRes = await fetch(`${API}/webauthn/login/options`, {
+    const optionsRes = await fetch(`${WEBAUTHN_URL}/login/options`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email })
@@ -1368,7 +1253,7 @@ function friendlyBioError(error) {
         return "The fingerprint check was cancelled or timed out. Please try again.";
     }
     if (name === "InvalidStateError") {
-        return "A fingerprint is already set up on this device.";
+        return "This device already has a fingerprint saved for this website. Try clearing your browser data or logging in on a different account.";
     }
     if (name === "SecurityError") {
         return "Open the site at http://localhost:5500 (not an IP address). " +
@@ -1425,7 +1310,6 @@ async function refreshBioStatus() {
         console.error("Fingerprint status error:", error);
         setBioStatus(friendlyBioError(error), "warn");
     }
->>>>>>> Redesign game UI with characters and fingerprint sign-in
 }
 
 async function setupFingerprint() {
@@ -1508,13 +1392,9 @@ window.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-<<<<<<< HEAD
-    //autoLogin();
-    checkAuth();
-=======
+
     showPage("home");
     updateStats();
     refreshBioStatus();
-    autoLogin();
->>>>>>> Redesign game UI with characters and fingerprint sign-in
+    checkAuth();
 });
