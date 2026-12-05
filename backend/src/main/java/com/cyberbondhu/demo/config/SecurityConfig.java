@@ -48,6 +48,7 @@ public class SecurityConfig {
                  .requestMatchers(HttpMethod.GET, "/api/game/start").permitAll()
                  .requestMatchers("/error").permitAll()
                  .requestMatchers("/api/game/**").authenticated()
+                 .requestMatchers("/", "/index.html", "/*.js", "/*.css", "/*.png", "/*.jpg", "/assets/**", "/favicon.ico").permitAll()
                  .anyRequest().authenticated()
             )
             .exceptionHandling(e -> e.authenticationEntryPoint(
